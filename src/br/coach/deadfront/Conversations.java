@@ -84,7 +84,7 @@ class Conversations {
 
     private static String addTurn(String history, String question, String answer) {
         JSONArray all = array(history);
-        all.put(new JSONArray().put(question).put(answer));
+        all.put(new JSONArray().put(question).put(answer.replaceAll("\\[foto:[^\\]]*\\]", "(foto gerada)")));
         int first = Math.max(0, all.length() - HISTORY_TURNS), chars = 0;
         for (int i = all.length() - 1; i >= first; i--) {
             chars += all.optJSONArray(i).optString(0).length() + all.optJSONArray(i).optString(1).length();

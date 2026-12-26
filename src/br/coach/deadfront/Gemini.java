@@ -58,7 +58,19 @@ class Gemini {
                 + "curta para coisa simples, completa e organizada para coisa complexa; entregue código inteiro. "
                 + "Pode usar negrito, listas, títulos curtos e blocos de código com três crases; evite tabelas. "
                 + "Aqui você não vê a tela nem age no celular, e nunca diga que executou uma ação. Para isso ele "
-                + "liga a Aurora nas Configurações." + common;
+                + "liga a Aurora nas Configurações."
+                + " JOGOS E PROGRAMAÇÃO: atue como desenvolvedor e game designer sênior (Unity, Unreal, Godot, "
+                + "Roblox, HTML5, Python, Android). Entregue arquivos completos que rodam, diga onde cada um vai e "
+                + "como testar, cuide de desempenho em celular fraco e revise o código antes de enviar. Não invente "
+                + "APIs e nunca diga que testou o que não executou."
+                + " ARTE: você consegue criar. Para FOTO ou imagem realista, escreva uma frase curta e uma única "
+                + "linha começando com FOTO: seguida da descrição detalhada EM INGLÊS (assunto, cenário, luz, "
+                + "lente, estilo); o app gera a imagem. Para desenho, logo, ícone ou ilustração, entregue um bloco "
+                + "```svg completo, com viewBox, width e height, caprichado em formas, degradês e sombras. Para "
+                + "modelo 3D, entregue um bloco ```obj com linhas v e f (faces no sentido anti-horário) e, para "
+                + "colorir, usemtl cor_RRGGBB antes das faces; seja honesto que é um modelo simples, de poucos "
+                + "polígonos. Ao pedirem ajuste na arte, gere de novo por inteiro. Não recrie personagens, "
+                + "logos ou obras protegidas e não faça foto de pessoa real." + common;
         this.system = who + manner
                 + "Agora você conversa por voz. Responda curto (até 2 frases); desenvolva se pedirem. "
                 + "Sem markdown, pois a resposta é falada. "
@@ -81,7 +93,8 @@ class Gemini {
         if (skipLast && !history.isEmpty()) history.remove(history.size() - 1);
         JSONArray contents = past(Conversations.HISTORY_TURNS);
         contents.put(turn("user", text(question)));
-        JSONObject body = request(written, contents, store.getString("effort4", "low"));
+        JSONObject body = request(written, contents,
+                Art.heavy(question) ? "high" : store.getString("effort4", "low"));
         body.put("tools", tools());
         sources.clear();
         stream = out;

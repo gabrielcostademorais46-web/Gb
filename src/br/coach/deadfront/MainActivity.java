@@ -20,7 +20,7 @@ import android.widget.*;
 public class MainActivity extends Activity {
     private static final int REQ_MIC = 1, REQ_SCREEN = 2, REQ_STORAGE = 3, REQ_SAVE = 4, REQ_RESTORE = 5;
     private boolean storageAsked;
-    private EditText key, model, memory, summaries;
+    private EditText key, model, memory, summaries, cfAccount, cfToken;
     private SharedPreferences prefs;
     private String loadedMemory = "", loadedSummaries = "";
 
@@ -56,6 +56,10 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        label(box, "Fotos (grátis): ID da conta Cloudflare", 14);
+        cfAccount = field(box, prefs.getString("cf_account", ""), InputType.TYPE_CLASS_TEXT);
+        label(box, "Fotos (grátis): token do Cloudflare com permissão Workers AI", 14);
+        cfToken = field(box, prefs.getString("cf_token", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         label(box, "Modelo", 14);
         model = field(box, prefs.getString("model5", "gemini-3.5-flash-lite"), InputType.TYPE_CLASS_TEXT);
         label(box, "Esforço da conversa (prompt e diagnóstico usam sempre o máximo)", 14);
@@ -145,7 +149,9 @@ public class MainActivity extends Activity {
     private void save() {
         SharedPreferences.Editor e = prefs.edit()
                 .putString("key", key.getText().toString().trim())
-                .putString("model5", model.getText().toString().trim());
+                .putString("model5", model.getText().toString().trim())
+                .putString("cf_account", cfAccount.getText().toString().trim())
+                .putString("cf_token", cfToken.getText().toString().trim());
         String m = memory.getText().toString(), r = summaries.getText().toString();
         if (!m.equals(loadedMemory)) { e.putString(Memory.NOTES, m); loadedMemory = m; }
         if (!r.equals(loadedSummaries)) { e.putString(Memory.SUMMARIES, r); loadedSummaries = r; }

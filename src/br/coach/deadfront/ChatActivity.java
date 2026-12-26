@@ -20,6 +20,10 @@ import android.text.util.Linkify;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.graphics.BitmapFactory;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 
 /** Chat por texto: funciona sem ligar o serviço, sem microfone e sem captura de tela. */
 public class ChatActivity extends Activity {
@@ -153,7 +157,11 @@ public class ChatActivity extends Activity {
             boolean mine = m.contains("] Você: ");
             int at = m.indexOf(": ", m.indexOf("] ") + 1);
             final String text = at < 0 ? m.trim() : m.substring(at + 2).trim();
-            bubble(text, mine);
+            if (mine) bubble(text, true);
+            else {
+                if (Art.shown(text).length() > 0) bubble(Art.shown(text), false);
+                art(text);
+            }
             LinearLayout actions = new LinearLayout(this);
             action(actions, "Copiar", new Runnable() { public void run() { copy(text); } });
             final String code = mine ? "" : Markdown.codeBlocks(text);
@@ -177,12 +185,58 @@ public class ChatActivity extends Activity {
         }
         if (here) {
             if (job.replace) bubble(job.question, true);
-            String soFar = Markdown.visible(job.latest);
+            String soFar = Art.shown(Markdown.visible(job.latest));
             live = bubble(soFar.length() == 0 ? "Pensando..." : soFar, false);
         }
         if (failure != null && chat.equals(failureChat)) bubble(failure, false);
         send.setText(job == null ? "Enviar" : "Parar");
         toBottom();
+    }
+
+    /** Foto, desenho ou modelo 3D que veio na resposta. */
+    private void art(String text) {
+        final String file = Art.photoFile(text);
+        if (file != null) {
+            final File photo = new File(getFilesDir(), file);
+            BitmapFactory.Options half = new BitmapFactory.Options();
+            half.inSampleSize = 2;
+            android.graphics.Bitmap bitmap = BitmapFactory.decodeFile(photo.getPath(), half);
+            if (bitmap == null) { bubble("(Foto não encontrada neste celular.)", false); return; }
+            ImageView view = new ImageView(this);
+            view.setImageBitmap(bitmap);
+            view.setAdjustViewBounds(true);
+            view.setPadding(16, 10, 16, 10);
+            view.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { openPhoto(photo); }
+            });
+            list.addView(view, new LinearLayout.LayoutParams(-1, -2));
+        }
+        for (final String kind : new String[]{"svg", "obj"}) {
+            final String code = Art.block(text, kind);
+            if (code == null) continue;
+            Button b = button(kind.equals("svg") ? "🎨  Ver desenho" : "🧊  Ver modelo 3D");
+            b.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { open(kind, code); }
+            });
+            list.addView(b, new LinearLayout.LayoutParams(-2, -2));
+        }
+    }
+
+    private void openPhoto(File photo) {
+        try {
+            byte[] bytes = new byte[(int) photo.length()];
+            java.io.DataInputStream in = new java.io.DataInputStream(new FileInputStream(photo));
+            try { in.readFully(bytes); } finally { in.close(); }
+            open("img", "data:image/jpeg;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP));
+        } catch (java.io.IOException e) {
+            Toast.makeText(this, "Não consegui abrir a foto.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void open(String kind, String data) {
+        ArtActivity.kind = kind;
+        ArtActivity.data = data;
+        startActivity(new Intent(this, ArtActivity.class));
     }
 
     private void action(LinearLayout row, String label, final Runnable run) {
@@ -245,11 +299,34 @@ public class ChatActivity extends Activity {
     /** Atualiza só o balão da resposta; não puxa a tela se o usuário subiu para ler. */
     private void update(Job from) {
         if (live == null || !from.chat.equals(Conversations.id(prefs))) return;
-        String soFar = Markdown.visible(from.latest);
+        String soFar = Art.shown(Markdown.visible(from.latest));
         if (soFar.length() == 0) return;
         boolean atBottom = list.getHeight() - scroll.getScrollY() - scroll.getHeight() < 120;
         format(live, soFar);
         if (atBottom) toBottom();
+    }
+
+    /** Gera a foto pedida pela IA; uma falha vira aviso dentro da própria resposta. */
+    private static String withPhoto(final Job mine, String answer, String prompt, String account, String token,
+            File folder) {
+        if (account.length() == 0 || token.length() == 0) {
+            return answer + "\n\nPara eu gerar fotos, cole o ID da conta e o token do Cloudflare em ☰, Configurações.";
+        }
+        mine.latest = answer + "\n\nGerando a foto...";
+        UI.post(new Runnable() { public void run() { if (job == mine && visible != null) visible.update(mine); } });
+        try {
+            byte[] jpeg = Art.photo(account, token, prompt);
+            if (job != mine) return answer;
+            String name = "foto_" + System.currentTimeMillis() + ".jpg";
+            FileOutputStream out = new FileOutputStream(new File(folder, name));
+            try { out.write(jpeg); } finally { out.close(); }
+            return answer + "\n[foto:" + name + "]";
+        } catch (java.net.UnknownHostException e) {
+            return answer + "\n\n(Sem internet para gerar a foto.)";
+        } catch (Exception e) {
+            return answer + "\n\n(" + (e.getClass() == java.io.IOException.class ? e.getMessage()
+                    : "Não consegui gerar a foto.") + ")";
+        }
     }
 
     /** replace refaz a última troca. Devolve false se não deu para começar. */
@@ -274,6 +351,8 @@ public class ChatActivity extends Activity {
         int at = Conversations.lastQuestion(log);
         final boolean skipLast = replace && at >= 0 && log.indexOf("] Aurora: ", at) >= 0;
         if (!replace) Conversations.ask(prefs, question);
+        final File folder = getFilesDir();
+        final String account = prefs.getString("cf_account", ""), token = prefs.getString("cf_token", "");
         job = mine;
         show();
         new Thread(new Runnable() {
@@ -295,6 +374,8 @@ public class ChatActivity extends Activity {
                             }, 100);
                         }
                     });
+                    String prompt = Art.photoPrompt(answer);
+                    if (prompt != null) answer = withPhoto(mine, answer, prompt, account, token, folder);
                 } catch (java.net.UnknownHostException e) {
                     error = "Sem internet.";
                 } catch (Exception e) {
