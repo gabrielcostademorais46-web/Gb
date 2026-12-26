@@ -1,0 +1,31 @@
+name: APK
+on:
+  push:
+    branches: [aurora-build]
+    paths-ignore: ['out/**']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar APK sem assinatura
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          JAR=$(ls -d $ANDROID_HOME/platforms/android-[0-9]*/android.jar | sort -V | tail -1)
+          mkdir -p build/gen build/classes out
+          $BT/aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I $JAR
+          javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath $JAR -d build/classes $(find build/gen src -name '*.java')
+          $BT/d8 --min-api 26 --lib $JAR --output build $(find build/classes -name '*.class')
+          $BT/aapt package -f -M AndroidManifest.xml -S res -I $JAR -F build/unsigned.apk
+          (cd build && $BT/aapt add unsigned.apk classes*.dex)
+          $BT/zipalign -f 4 build/unsigned.apk out/Aurora-unsigned.apk
+      - name: Guardar o APK no ramo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f out/Aurora-unsigned.apk
+          git commit -m "APK montado"
+          git push
