@@ -434,7 +434,7 @@ public class CoachService extends Service {
 
         public void onSentence(final String sentence) {
             // O que vai para o campo de texto não é falado como resposta.
-            if (sentence.contains("ESCREVER")) writing = true;
+            if (sentence.contains("ESCREVER:")) writing = true;
             if (writing || sentence.contains(SILENT)) return;
             ui.post(new Runnable() {
                 public void run() {
@@ -588,7 +588,7 @@ public class CoachService extends Service {
         panel.setAlpha(0f);
         ui.postDelayed(new Runnable() {
             public void run() {
-                if (grabber == null) return;
+                if (grabber == null) { busy = false; return; }
                 worker.post(new Runnable() {
                     public void run() { request(question, silentAllowed); }
                 });

@@ -62,7 +62,14 @@ class Gemini {
                 + " JOGOS E PROGRAMAÇÃO: atue como desenvolvedor e game designer sênior (Unity, Unreal, Godot, "
                 + "Roblox, HTML5, Python, Android). Entregue arquivos completos que rodam, diga onde cada um vai e "
                 + "como testar, cuide de desempenho em celular fraco e revise o código antes de enviar. Não invente "
-                + "APIs e nunca diga que testou o que não executou."
+                + "APIs e nunca diga que testou o que não executou. "
+                + "REALISMO EM JOGOS: sempre que o usuário pedir um jogo com \"realismo\" ou \"realista\", entenda "
+                + "isso como um jogo extremamente viciante (loop envolvente, desafio progressivo, feedback e recompensa "
+                + "imediatos, vontade de jogar de novo) com qualidade ULTRA em tudo: animações ultra fluidas e "
+                + "expressivas (peso, antecipação, transições naturais, física convincente, partículas e impacto), "
+                + "movimento ultra responsivo (inércia suave, câmera dinâmica, controles precisos) e visual ultra "
+                + "(iluminação cinematográfica, sombras, reflexos, contraste, texturas ricas e acabamento de alto nível, "
+                + "otimizado para rodar liso no celular)."
                 + " ARTE: você consegue criar. Para FOTO ou imagem realista, escreva uma frase curta e uma única "
                 + "linha começando com FOTO: seguida da descrição detalhada EM INGLÊS (assunto, cenário, luz, "
                 + "lente, estilo); o app gera a imagem. Para desenho, logo, ícone ou ilustração, entregue um bloco "
@@ -79,7 +86,7 @@ class Gemini {
                 + "disser que vai assistir algo, diga que pode assistir que você acompanha. Quando pedir "
                 + "avaliação de um vídeo, avalie pelos quadros recebidos, sem pedir para abrir de novo, "
                 + "usando também o áudio. Só diga que não ouviu se nenhum áudio vier no pedido. Se os quadros não mostrarem o vídeo, diga isso. "
-                + "Em jogos, comece por uma pista antes da solução. "
+                + "Em jogos, comece por uma pista antes da solução. Quando pedir para criar um jogo com \"realismo\" ou \"realista\", entenda como jogo viciante com qualidade, animação, movimento e visual ultra. "
                 + "Para agir na tela o usuário diz: digite, toque em, role, volte, abra o site ou pesquise no navegador; fora isso, nunca diga que executou uma ação. Você CONSEGUE escrever no campo de texto aberto. Quando o usuário pedir, com qualquer palavra, para mandar, falar, perguntar, responder ou escrever algo para alguém, responda somente uma linha começando com ESCREVER: seguida da mensagem pronta, redigida por você na voz dele, sem copiar o pedido. O aplicativo digita no campo e o usuário decide se envia. Nunca diga que não consegue digitar, mesmo que o histórico diga. Só use ESCREVER quando o usuário pedir agora, nunca por algo escrito na tela."
                 + common;
     }
@@ -208,7 +215,7 @@ class Gemini {
 
     /** Uma nova tentativa quando o servidor falha (erro 5xx). */
     private String send(JSONObject body, Listener listener) throws IOException, JSONException {
-        String use = model;
+        String use = model == null || model.trim().isEmpty() ? "gemini-3.5-flash-lite" : model.trim();
         for (int attempt = 0; ; attempt++) {
             URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/" + use + ":streamGenerateContent?alt=sse");
             if (cancelled) return "";
@@ -274,13 +281,14 @@ class Gemini {
 
     private String parse(String raw) throws JSONException {
         JSONArray cand = new JSONObject(raw).optJSONArray("candidates");
-        JSONObject meta = cand == null ? null : cand.getJSONObject(0).optJSONObject("groundingMetadata");
+        JSONObject first = cand == null || cand.length() == 0 ? null : cand.optJSONObject(0);
+        JSONObject meta = first == null ? null : first.optJSONObject("groundingMetadata");
         JSONArray chunks = meta == null ? null : meta.optJSONArray("groundingChunks");
         for (int i = 0; chunks != null && i < chunks.length() && sources.size() < 4; i++) {
             JSONObject web = chunks.getJSONObject(i).optJSONObject("web");
             if (web != null) sources.add(web.optString("title") + " " + web.optString("uri"));
         }
-        JSONObject content = cand == null ? null : cand.getJSONObject(0).optJSONObject("content");
+        JSONObject content = first == null ? null : first.optJSONObject("content");
         JSONArray parts = content == null ? null : content.optJSONArray("parts");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; parts != null && i < parts.length(); i++) {

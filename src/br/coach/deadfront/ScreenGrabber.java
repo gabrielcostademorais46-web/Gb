@@ -92,6 +92,8 @@ class ScreenGrabber {
         Bitmap cropped = Bitmap.createBitmap(padded, 0, 0, width, height);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         cropped.compress(Bitmap.CompressFormat.JPEG, quality, out);
+        if (padded != cropped) padded.recycle();
+        cropped.recycle();
         return out.toByteArray();
     }
 

@@ -12,7 +12,7 @@ class Art {
     private static final Pattern PHOTO = Pattern.compile("(?m)^FOTO:[ \t]*(.+)$");
     private static final Pattern MARK = Pattern.compile("\\[foto:(foto_\\d+\\.jpg)\\]");
     private static final Pattern HEAVY = Pattern.compile(
-            "c[oó]dig|program|script|\\bjogo|\\bbug|\\berro|unity|godot|unreal|roblox|\\bjava|python|html|desenh|\\blogo|\\b3d\\b|modelo",
+            "c[oó]dig|program|script|\\bjogo|\\bbug|\\berro|unity|godot|unreal|roblox|\\bjava|python|html|desenh|\\blogo|\\b3d\\b|modelo|realis",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** Pedidos de código, jogo ou arte pensam mais antes de responder. */
@@ -30,13 +30,13 @@ class Art {
 
     /** Primeiro bloco ```lang da resposta, ou null. */
     static String block(String text, String lang) {
-        Matcher m = Pattern.compile("(?ms)^[ \t]*```" + lang + "[ \t]*\n(.*?)^[ \t]*```").matcher(text);
+        Matcher m = Pattern.compile("(?ims)^[ \t]*```" + lang + "[ \t]*\\r?\\n(.*?)^[ \t]*```").matcher(text);
         return m.find() ? m.group(1).trim() : null;
     }
 
     /** Texto do balão: o código da arte e o pedido interno da foto não precisam aparecer. */
     static String shown(String text) {
-        String s = text.replaceAll("(?ms)^[ \t]*```(svg|obj)[ \t]*\n.*?(^[ \t]*```[ \t]*$|\\z)", "(arte criada)");
+        String s = text.replaceAll("(?ims)^[ \t]*```(svg|obj)[ \t]*\\r?\\n.*?(^[ \t]*```[ \t]*$|\\z)", "(arte criada)");
         s = PHOTO.matcher(s).replaceAll("");
         return MARK.matcher(s).replaceAll("").trim();
     }

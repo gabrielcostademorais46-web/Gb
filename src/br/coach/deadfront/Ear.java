@@ -46,7 +46,8 @@ class Ear extends Thread {
         byte[] chunk = new byte[RATE]; // meio segundo
         while (running) {
             int n = record.read(chunk, 0, chunk.length);
-            if (n <= 0) break;
+            if (n < 0) break;
+            if (n == 0) continue;
             if (!muted && audible(chunk, n)) add(chunk, n); // silêncio não empurra o vídeo para fora
         }
         record.release();

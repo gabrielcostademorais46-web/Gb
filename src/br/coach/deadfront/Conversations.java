@@ -77,7 +77,9 @@ class Conversations {
 
     /** Texto da primeira fala de um trecho do registro. */
     static String text(String entry) {
-        int from = entry.indexOf("] Você: ") + 8;
+        int mark = entry.indexOf("] Você: ");
+        if (mark < 0) return "";
+        int from = mark + 8;
         java.util.regex.Matcher next = java.util.regex.Pattern.compile("\\n\\[\\d\\d/\\d\\d ").matcher(entry);
         return entry.substring(from, next.find(from) ? next.start() : entry.length()).trim();
     }
