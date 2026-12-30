@@ -47,6 +47,7 @@ public class ChatActivity extends Activity {
         String chat, question;
         boolean replace;
         volatile String latest = "";
+        volatile String status = "";
         boolean scheduled;
 
         /** Grava o que chegou; chamado ao terminar, ao parar ou ao falhar. */
@@ -186,7 +187,8 @@ public class ChatActivity extends Activity {
         if (here) {
             if (job.replace) bubble(job.question, true);
             String soFar = Art.shown(Markdown.visible(job.latest));
-            live = bubble(soFar.length() == 0 ? "Pensando..." : soFar, false);
+            String fallback = job.status.length() == 0 ? "Pensando..." : job.status;
+            live = bubble(soFar.length() == 0 ? fallback : soFar, false);
         }
         if (failure != null && chat.equals(failureChat)) bubble(failure, false);
         send.setText(job == null ? "Enviar" : "Parar");
@@ -300,6 +302,7 @@ public class ChatActivity extends Activity {
     private void update(Job from) {
         if (live == null || !from.chat.equals(Conversations.id(prefs))) return;
         String soFar = Art.shown(Markdown.visible(from.latest));
+        if (soFar.length() == 0) soFar = from.status;
         if (soFar.length() == 0) return;
         boolean atBottom = list.getHeight() - scroll.getScrollY() - scroll.getHeight() < 120;
         format(live, soFar);
@@ -342,7 +345,7 @@ public class ChatActivity extends Activity {
         }
         final Job mine = new Job();
         mine.prefs = prefs;
-        mine.gemini = new Gemini(key, prefs.getString("model5", "gemini-3.5-flash-lite"), prefs);
+        mine.gemini = new Gemini(key, prefs.getString("model5", Gemini.DEFAULT_FAST), prefs);
         mine.chat = Conversations.id(prefs);
         mine.question = question;
         mine.replace = replace;
@@ -359,6 +362,14 @@ public class ChatActivity extends Activity {
             public void run() {
                 String answer = null, error = null;
                 try {
+                    mine.gemini.setStatus(new Gemini.Status() {
+                        public void onStatus(final String message) {
+                            mine.status = message;
+                            UI.post(new Runnable() {
+                                public void run() { if (job == mine && visible != null) visible.update(mine); }
+                            });
+                        }
+                    });
                     answer = mine.gemini.chat(mine.question, skipLast, new Gemini.Stream() {
                         public void onText(String soFar) {
                             mine.latest = soFar;

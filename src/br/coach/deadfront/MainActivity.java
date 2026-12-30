@@ -20,7 +20,8 @@ import android.widget.*;
 public class MainActivity extends Activity {
     private static final int REQ_MIC = 1, REQ_SCREEN = 2, REQ_STORAGE = 3, REQ_SAVE = 4, REQ_RESTORE = 5;
     private boolean storageAsked;
-    private EditText key, model, memory, summaries, cfAccount, cfToken;
+    private EditText key, model, modelPro, memory, summaries, cfAccount, cfToken;
+    private CheckBox orchestrate;
     private SharedPreferences prefs;
     private String loadedMemory = "", loadedSummaries = "";
 
@@ -60,9 +61,15 @@ public class MainActivity extends Activity {
         cfAccount = field(box, prefs.getString("cf_account", ""), InputType.TYPE_CLASS_TEXT);
         label(box, "Fotos (grátis): token do Cloudflare com permissão Workers AI", 14);
         cfToken = field(box, prefs.getString("cf_token", ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        label(box, "Modelo", 14);
-        model = field(box, prefs.getString("model5", "gemini-3.5-flash-lite"), InputType.TYPE_CLASS_TEXT);
-        label(box, "Esforço da conversa (prompt e diagnóstico usam sempre o máximo)", 14);
+        label(box, "Modelo rápido (dia a dia)", 14);
+        model = field(box, prefs.getString("model5", Gemini.DEFAULT_FAST), InputType.TYPE_CLASS_TEXT);
+        label(box, "Modelo forte / orquestrador (jogos, código, realismo, diagnóstico e prompts)", 14);
+        modelPro = field(box, prefs.getString(Gemini.PREF_STRONG, Gemini.DEFAULT_STRONG), InputType.TYPE_CLASS_TEXT);
+        orchestrate = new CheckBox(this);
+        orchestrate.setText("Orquestrar multi-modelo (planeja e executa com o modelo forte nas tarefas pesadas)");
+        orchestrate.setChecked(prefs.getBoolean(Gemini.PREF_ORCHESTRATE, true));
+        box.addView(orchestrate);
+        label(box, "Esforço da conversa (tarefas pesadas usam sempre o máximo)", 14);
         final RadioGroup effort = new RadioGroup(this);
         final String[] levels = {"low", "medium", "high"};
         String[] names = {"Rápido (pensa menos)", "Médio", "Máximo em tudo (demora mais)"};
@@ -150,6 +157,8 @@ public class MainActivity extends Activity {
         SharedPreferences.Editor e = prefs.edit()
                 .putString("key", key.getText().toString().trim())
                 .putString("model5", model.getText().toString().trim())
+                .putString(Gemini.PREF_STRONG, modelPro.getText().toString().trim())
+                .putBoolean(Gemini.PREF_ORCHESTRATE, orchestrate.isChecked())
                 .putString("cf_account", cfAccount.getText().toString().trim())
                 .putString("cf_token", cfToken.getText().toString().trim());
         String m = memory.getText().toString(), r = summaries.getText().toString();
